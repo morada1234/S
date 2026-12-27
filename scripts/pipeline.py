@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Daily automation: pick a game -> page -> publish site -> script + voice -> video -> YouTube -> Telegram.
 Usage: python3 scripts/pipeline.py short|long      (DRY_RUN=true renders without uploading)"""
+import http.client as http_client
 import base64, datetime, hashlib, html, io, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, wave
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -39,9 +40,11 @@ def http(url, data=None, headers=None, method=None, raw=False, tries=4):
             if e.code not in (429, 500, 502, 503, 504) or n == tries - 1:
                 # never print the URL: it may contain a token
                 raise RuntimeError(f"HTTP {e.code} from {urllib.parse.urlparse(url).netloc}: {e.read()[:400]!r}") from None
-        except urllib.error.URLError as e:
+        except (OSError, http_client.HTTPException) as e:  # timeouts, resets, DNS, partial reads
+            host = urllib.parse.urlparse(url).netloc
+            print(f"{host}: {type(e).__name__} (attempt {n + 1}/{tries})")
             if n == tries - 1:
-                raise RuntimeError(f"network error: {e.reason}") from None
+                raise RuntimeError(f"no answer from {host}: {getattr(e, 'reason', e)}") from None
         time.sleep(20 * (n + 1))
 
 def load(path, default):
