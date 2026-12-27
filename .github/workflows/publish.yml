@@ -1,0 +1,45 @@
+name: publish-video
+on:
+  schedule:
+    - cron: "17 15 * * *"   # Short, daily (UTC)
+    - cron: "43 16 * * 6"   # long video, Saturday
+  workflow_dispatch:
+    inputs:
+      kind: {description: "short or long", type: choice, options: [short, long], default: short}
+      dry_run: {description: "Render only, do not upload", type: boolean, default: true}
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-liberation
+          pip install playwright
+          playwright install --with-deps chromium
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - run: python3 scripts/pipeline.py "$KIND"
+        env:
+          KIND: ${{ inputs.kind || (github.event.schedule == '43 16 * * 6' && 'long' || 'short') }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: video, path: out/, if-no-files-found: ignore, retention-days: 7}

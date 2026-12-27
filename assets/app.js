@@ -22,10 +22,30 @@
     });
     run();
   }
+  var tz=''; try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  var ask=/^(Europe|Atlantic)\//.test(tz), choice=null;
+  try{choice=localStorage.getItem('consent')}catch(e){}
+  var loadAds=function(){
+    var t=document.getElementById('ads'); if(!t)return;
+    t.content.querySelectorAll('script').forEach(function(old){
+      var s=document.createElement('script');
+      [].forEach.call(old.attributes,function(a){s.setAttribute(a.name,a.value)});
+      s.text=old.text; document.body.appendChild(s);
+    });
+  };
+  if(!ask||choice==='1')loadAds();
   var c=document.getElementById('cookie');
   if(c){
-    var seen=false; try{seen=localStorage.getItem('ck')==='1'}catch(e){}
-    c.hidden=seen;
-    c.querySelector('button').onclick=function(){c.hidden=true;try{localStorage.setItem('ck','1')}catch(e){}};
+    c.hidden=choice!==null;
+    if(!ask){c.querySelector('[data-c="1"]').textContent='OK';c.querySelector('[data-c="0"]').remove();}
+    c.querySelectorAll('button').forEach(function(b){
+      b.onclick=function(){
+        c.hidden=true;
+        try{localStorage.setItem('consent',b.dataset.c)}catch(e){}
+        if(ask&&b.dataset.c==='1')loadAds();
+      };
+    });
   }
+  var r=document.getElementById('reset-consent');
+  if(r)r.onclick=function(){try{localStorage.removeItem('consent')}catch(e){} location.reload()};
 })();
