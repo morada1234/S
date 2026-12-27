@@ -1,0 +1,335 @@
+[
+ {
+  "slug": "fortnite",
+  "name": "Fortnite",
+  "genre": "Battle Royale",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox",
+   "Switch"
+  ],
+  "official_url": "https://www.fortnite.com/",
+  "official_source": "the official Fortnite website",
+  "hue": 265,
+  "summary": "A colorful battle royale where players fight until one team is left standing, with content that changes often.",
+  "about": [
+   "Each match starts with a drop onto a large map. You gather gear and keep moving as the safe zone shrinks, so choosing where to land and when to rotate matters as much as aim.",
+   "Beyond battle royale there are other modes and player-made islands, which suits anyone who likes variety."
+  ],
+  "features": [
+   "Multiple game modes",
+   "Cross-platform play",
+   "Player-made islands"
+  ],
+  "tips": [
+   "Land somewhere quiet in your first matches.",
+   "Check the storm circle before committing to a fight."
+  ]
+ },
+ {
+  "slug": "valorant",
+  "name": "Valorant",
+  "genre": "Tactical Shooter",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox"
+  ],
+  "official_url": "https://playvalorant.com/",
+  "official_source": "the official VALORANT website by Riot Games",
+  "hue": 350,
+  "summary": "A 5v5 tactical shooter that combines precise gunplay with unique agent abilities.",
+  "about": [
+   "One team attacks and tries to plant the Spike while the other defends, then they swap sides. Each agent's abilities change how you take and hold a site.",
+   "The game rewards patience and communication, and managing your credits between rounds is a core part of the strategy."
+  ],
+  "features": [
+   "Agents with distinct roles",
+   "Round-based buy economy",
+   "Ranked mode"
+  ],
+  "tips": [
+   "Keep your crosshair at head height.",
+   "Learn one map well before moving to the next."
+  ]
+ },
+ {
+  "slug": "league-of-legends",
+  "name": "League of Legends",
+  "genre": "MOBA",
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "official_url": "https://www.leagueoflegends.com/",
+  "official_source": "the official League of Legends website",
+  "hue": 210,
+  "summary": "A team strategy game where you pick a champion and work with four others to destroy the enemy base.",
+  "about": [
+   "Teams spread across three lanes and the jungle, earning gold and experience to strengthen their champions during the match.",
+   "The large roster takes time to learn, so starting with just a few champions makes it much easier."
+  ],
+  "features": [
+   "Large champion roster",
+   "Clear team roles",
+   "Ranked play"
+  ],
+  "tips": [
+   "Pick two or three champions and master them.",
+   "Farming minions matters more than chasing opponents."
+  ]
+ },
+ {
+  "slug": "apex-legends",
+  "name": "Apex Legends",
+  "genre": "Battle Royale",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox",
+   "Switch"
+  ],
+  "official_url": "https://www.ea.com/games/apex-legends",
+  "official_source": "the official Apex Legends page by EA",
+  "hue": 12,
+  "summary": "A fast battle royale built around small squads and characters with their own abilities.",
+  "about": [
+   "Movement is quick and fluid, with sliding, climbing and ziplines. The ping system lets you coordinate without a microphone.",
+   "Picking legends that complement each other gives your squad an edge on both attack and defense."
+  ],
+  "features": [
+   "Fast movement",
+   "Smart ping system",
+   "Teammates can be brought back"
+  ],
+  "tips": [
+   "Stay close to your squad.",
+   "Ping enemies and loot often."
+  ]
+ },
+ {
+  "slug": "counter-strike-2",
+  "name": "Counter-Strike 2",
+  "genre": "Tactical Shooter",
+  "platforms": [
+   "Windows",
+   "Linux"
+  ],
+  "official_url": "https://store.steampowered.com/app/730/",
+  "official_source": "the Counter-Strike 2 page on Steam",
+  "hue": 35,
+  "summary": "The latest entry in the classic shooter series: two teams, short rounds and pure skill.",
+  "about": [
+   "Two teams play rounds built around planting or defusing a bomb. There are no superpowers, so positioning, grenades and aim decide everything.",
+   "Practicing recoil control will raise your level noticeably."
+  ],
+  "features": [
+   "Pure competitive play",
+   "Cosmetic items and market",
+   "Well-known maps"
+  ],
+  "tips": [
+   "Stop moving at the moment you shoot.",
+   "Learn one or two smoke throws for each map."
+  ]
+ },
+ {
+  "slug": "dota-2",
+  "name": "Dota 2",
+  "genre": "MOBA",
+  "platforms": [
+   "Windows",
+   "macOS",
+   "Linux"
+  ],
+  "official_url": "https://store.steampowered.com/app/570/",
+  "official_source": "the Dota 2 page on Steam",
+  "hue": 5,
+  "summary": "A deep MOBA with a huge range of strategies and every hero available to everyone.",
+  "about": [
+   "Each team protects its base while trying to destroy the enemy's main structure. Items and skills open up many combinations.",
+   "The learning curve is steep, so begin with simple heroes and follow beginner guides."
+  ],
+  "features": [
+   "All heroes available",
+   "Deep strategy",
+   "International tournaments"
+  ],
+  "tips": [
+   "Carry a teleport scroll so you can defend quickly.",
+   "Watch the minimap constantly."
+  ]
+ },
+ {
+  "slug": "warframe",
+  "name": "Warframe",
+  "genre": "Co-op Action",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox",
+   "Switch"
+  ],
+  "official_url": "https://www.warframe.com/",
+  "official_source": "the official Warframe website",
+  "hue": 185,
+  "summary": "A fast co-op action game in space, with combat suits that each play differently.",
+  "about": [
+   "Run missions solo or with a squad and gather resources to craft new frames and weapons.",
+   "There is a lot of content, so following the story quests first helps you understand the systems."
+  ],
+  "features": [
+   "Co-op play",
+   "Extensive crafting",
+   "Fluid acrobatic movement"
+  ],
+  "tips": [
+   "Don't rush to buy; many things can be crafted in game.",
+   "Join a clan to make progress easier."
+  ]
+ },
+ {
+  "slug": "rocket-league",
+  "name": "Rocket League",
+  "genre": "Sports & Racing",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox",
+   "Switch"
+  ],
+  "official_url": "https://www.rocketleague.com/",
+  "official_source": "the official Rocket League website",
+  "hue": 225,
+  "summary": "Soccer with rocket-powered cars: a simple idea with a very high skill ceiling.",
+  "about": [
+   "You drive a boost-powered car and hit a giant ball into the goal. Matches are short and fit into a small break.",
+   "Mastering jumps and aerials is what separates advanced players from beginners."
+  ],
+  "features": [
+   "Short matches",
+   "Cross-platform play",
+   "Car customization"
+  ],
+  "tips": [
+   "Don't all rush the ball at once.",
+   "Collect boost pads around the field."
+  ]
+ },
+ {
+  "slug": "war-thunder",
+  "name": "War Thunder",
+  "genre": "Military Simulation",
+  "platforms": [
+   "Windows",
+   "macOS",
+   "Linux",
+   "PlayStation",
+   "Xbox"
+  ],
+  "official_url": "https://warthunder.com/",
+  "official_source": "the official War Thunder website",
+  "hue": 85,
+  "summary": "Ground, air and naval vehicle battles with detailed models.",
+  "about": [
+   "Choose vehicles from different eras and progress through each nation's tech tree. Damage depends on where a shell hits and what kind it is.",
+   "Modes range from casual to realistic, so start with the easiest one."
+  ],
+  "features": [
+   "Ground, air and naval combat",
+   "Tech tree for each nation",
+   "Several realism levels"
+  ],
+  "tips": [
+   "Learn the weak spots of enemy vehicles.",
+   "Focus on one line before spreading out."
+  ]
+ },
+ {
+  "slug": "genshin-impact",
+  "name": "Genshin Impact",
+  "genre": "Open World",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Android",
+   "iOS"
+  ],
+  "official_url": "https://genshin.hoyoverse.com/",
+  "official_source": "the official Genshin Impact website by HoYoverse",
+  "hue": 160,
+  "summary": "An anime-styled open-world adventure with combat based on combining elements.",
+  "about": [
+   "Explore the world, solve puzzles and switch between party members in combat to trigger elemental reactions.",
+   "The game includes optional chance-based purchases for characters, so keep an eye on your spending."
+  ],
+  "features": [
+   "Large world to explore",
+   "Elemental combat",
+   "Cross-platform progress"
+  ],
+  "tips": [
+   "Follow the story quests to unlock areas.",
+   "Don't spend resources on every character."
+  ]
+ },
+ {
+  "slug": "path-of-exile",
+  "name": "Path of Exile",
+  "genre": "Action RPG",
+  "platforms": [
+   "Windows",
+   "macOS",
+   "PlayStation",
+   "Xbox"
+  ],
+  "official_url": "https://www.pathofexile.com/",
+  "official_source": "the official Path of Exile website",
+  "hue": 22,
+  "summary": "A dark action RPG with an enormous skill tree and deep character building.",
+  "about": [
+   "Fight hordes of enemies, collect loot and shape your character through a passive tree and skill gems.",
+   "Following a beginner build guide helps a lot on your first run."
+  ],
+  "features": [
+   "Huge skill tree",
+   "Regular leagues",
+   "Lots of loot"
+  ],
+  "tips": [
+   "Don't neglect defenses and resistances.",
+   "Use a loot filter to keep the screen readable."
+  ]
+ },
+ {
+  "slug": "brawlhalla",
+  "name": "Brawlhalla",
+  "genre": "Fighting",
+  "platforms": [
+   "Windows",
+   "PlayStation",
+   "Xbox",
+   "Switch",
+   "Android",
+   "iOS"
+  ],
+  "official_url": "https://www.brawlhalla.com/",
+  "official_source": "the official Brawlhalla website",
+  "hue": 48,
+  "summary": "A platform fighter with a large cast where the goal is to knock opponents off the stage.",
+  "about": [
+   "Every Legend uses two weapons, and the more damage an opponent takes, the farther they fly.",
+   "The controls are easy to pick up; mastery comes from timing and recovering back to the stage."
+  ],
+  "features": [
+   "Great with friends",
+   "Available on many platforms",
+   "Varied modes"
+  ],
+  "tips": [
+   "Save a jump for your recovery.",
+   "Avoid repeating predictable attacks."
+  ]
+ }
+]
