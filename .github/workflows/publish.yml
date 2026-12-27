@@ -2,7 +2,7 @@ name: publish-video
 on:
   schedule:
     - cron: "17 15 * * *"   # Short, daily (UTC)
-    - cron: "43 16 * * 6"   # long video, Saturday
+    - cron: "43 16 * * *"   # long video (the script publishes one every 3 days)
   workflow_dispatch:
     inputs:
       kind: {description: "short or long", type: choice, options: [short, long], default: short}
@@ -29,7 +29,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - run: python3 scripts/pipeline.py "$KIND"
         env:
-          KIND: ${{ inputs.kind || (github.event.schedule == '43 16 * * 6' && 'long' || 'short') }}
+          KIND: ${{ inputs.kind || (github.event.schedule == '43 16 * * *' && 'long' || 'short') }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}

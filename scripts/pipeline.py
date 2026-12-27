@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Daily automation: pick a game -> page -> publish site -> script + voice -> video -> YouTube -> Telegram.
 Usage: python3 scripts/pipeline.py short|long      (DRY_RUN=true renders without uploading)"""
-import base64, datetime, html, io, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, wave
+import base64, datetime, hashlib, html, io, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, wave
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
+import media  # noqa: E402
 import video  # noqa: E402
 
 CFG = json.loads((ROOT/"config.json").read_text(encoding="utf-8"))
 BASE = CFG["base_url"].rstrip("/")
 DOMAIN = urllib.parse.urlparse(BASE).netloc
 GAMES_F, STATE_F = ROOT/"data/games.json", ROOT/"data/state.json"
+CLIPS_F = ROOT/"data/clips.json"
+INDEXNOW_KEY = hashlib.sha256(DOMAIN.encode()).hexdigest()[:32]
+LONG_EVERY_DAYS = 3
 ENV = os.environ.get
 DRY = (ENV("DRY_RUN") or "").lower() == "true"
 TEXT_MODEL = ENV("GEMINI_MODEL") or "gemini-3.8-flash"
@@ -57,7 +61,7 @@ def git_publish(message):
         return
     def git(*a):
         return subprocess.run(["git", *a], cwd=ROOT, check=True)
-    paths = ["data", "games", "footage", "index.html", "sitemap.xml", "robots.txt", "404.html", "about", "privacy", "terms", "dmca"]
+    paths = ["data", "games", "footage", "index.html", "sitemap.xml", "robots.txt", "404.html", "about", "privacy", "terms", "dmca", f"{INDEXNOW_KEY}.txt"]
     git("add", "-A", "--", *[x for x in paths if (ROOT/x).exists()])
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode:
         git("commit", "-m", message)
@@ -209,10 +213,7 @@ def speak(text, path):
 
 # ---------- YouTube ----------
 def upload(path, title, description, tags):
-    token = http("https://oauth2.googleapis.com/token", urllib.parse.urlencode({
-        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}).encode(),
-        {"Content-Type": "application/x-www-form-urlencoded"})["access_token"]
+    token = access_token()
     clean = lambda s: s.replace("<", "").replace(">", "")
     safe_tags, used = [], 0
     for t in tags:
@@ -229,12 +230,51 @@ def upload(path, title, description, tags):
     return http(headers["Location"], body, {"Authorization": f"Bearer {token}", "Content-Type": "video/mp4"},
                 method="PUT", tries=1)["id"]
 
+# ---------- extras ----------
+def trailer_clip(slug, tmp, seed):
+    appid = load(CLIPS_F, {}).get(slug)
+    if not appid:
+        return None
+    try:
+        r = http(f"https://store.steampowered.com/api/appdetails?appids={int(appid)}&l=english", tries=2)
+        return media.montage(r[str(appid)]["data"].get("movies", []), tmp, seed)
+    except Exception as e:
+        print("steam trailer:", e)
+        return None
+
+def access_token():
+    return http("https://oauth2.googleapis.com/token", urllib.parse.urlencode({
+        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
+        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}).encode(),
+        {"Content-Type": "application/x-www-form-urlencoded"})["access_token"]
+
+def set_thumbnail(video_id, path):
+    try:
+        http(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={video_id}&uploadType=media",
+             path.read_bytes(), {"Authorization": f"Bearer {access_token()}", "Content-Type": "image/jpeg"}, tries=1)
+    except Exception as e:  # needs a phone-verified channel
+        print("thumbnail:", e)
+
+def index_now(url):
+    """Tells Bing, Yandex and others about the page right away."""
+    try:
+        http("https://api.indexnow.org/indexnow?" + urllib.parse.urlencode({"url": url, "key": INDEXNOW_KEY}), raw=True, tries=1)
+    except Exception as e:
+        print("indexnow:", e)
+
 # ---------- main ----------
 def footage_for(slug):
     return sorted((ROOT/"footage"/slug).glob("*.mp4"))
 
 def pick(kind, games, state, items):
-    done = {p["slug"] for p in state["published"] if p["kind"] == kind}
+    history = [p["slug"] for p in state["published"] if p["kind"] == kind]
+    done = set(history)
+    clips = load(CLIPS_F, {})
+    if kind == "short" and len(history) % 2 == 0:
+        # every other Short shows real footage, least recently used game first
+        pool = [g for g in games if (g["slug"] in clips or footage_for(g["slug"])) and g["slug"] not in history[-4:]]
+        if pool:
+            return min(pool, key=lambda g: max([i for i, s in enumerate(history) if s == g["slug"]], default=-1))
     todo = [g for g in games if g["slug"] not in done]
     with_clip = [g for g in todo if footage_for(g["slug"])]
     if with_clip or todo:
@@ -272,7 +312,12 @@ def fetch_images(urls, tmp):
 
 def run(kind):
     games, state = load(GAMES_F, []), load(STATE_F, {"published": []})
+    last = max((p["date"] for p in state["published"] if p["kind"] == kind), default=None)
+    if kind == "long" and ENV("SCHEDULED") == "true" and last and \
+            (datetime.date.today() - datetime.date.fromisoformat(last)).days < LONG_EVERY_DAYS:
+        return print(f"last long video was {last}; nothing to do today")
     ingest_footage(state, games)
+    (ROOT/f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY)
     items = catalog()
     enrich(games, items)
     game = pick(kind, games, state, items)
@@ -283,6 +328,7 @@ def run(kind):
     url = f"{BASE}/games/{game['slug']}/"
     if not DRY:
         wait_live(url, game["name"])
+        index_now(url)
 
     count = len(state["published"])
     script = write_script(game, kind, ANGLES[count % len(ANGLES)])
@@ -293,16 +339,21 @@ def run(kind):
     out = ROOT/"out"
     out.mkdir(exist_ok=True)
     mp4 = out/f"{kind}-{game['slug']}.mp4"
+    own = clips[count % len(clips)] if clips else None
+    footage = own or trailer_clip(game["slug"], tmp, count)
+    images = fetch_images((game.get("screenshots") or []) or ([game["image"]] if game.get("image") else []), tmp)
     seconds = video.render(mp4, tmp/"voice.wav", {
         "name": game["name"], "hook": script["hook"], "captions": script["captions"], "domain": DOMAIN,
         "cta": "Link in bio" if short else "Link in description",
-        "images": fetch_images((game.get("screenshots") or []) or ([game["image"]] if game.get("image") else []), tmp),
-    }, vertical=short, footage=clips[count % len(clips)] if clips else None)
+        "images": images,
+    }, vertical=short, footage=footage)
     if short and seconds > 59:
         raise RuntimeError(f"short is too long ({seconds:.0f}s)")
 
     link = f"Official download link and tips: {url}" if not short else f"Link in bio: search \"{game['name']}\" on {DOMAIN}"
     credit = "\nImages: FreeToGame.com https://www.freetogame.com" if "freetogame" in game.get("image", "") else ""
+    if footage and not own:
+        credit += f"\nFootage: official {game['name']} trailer on Steam, (c) its publisher. Not affiliated."
     description = f"{script['description']}\n\n{link}\n{credit}\n#gaming #freegames" + (" #Shorts" if short else "")
     if DRY:
         print("DRY RUN, video at", mp4)
@@ -311,6 +362,10 @@ def run(kind):
     state["published"].append({"slug": game["slug"], "kind": kind, "video_id": vid,
                                "date": datetime.date.today().isoformat()})
     save(STATE_F, state)
+    if not short:
+        thumb = tmp/"thumb.jpg"
+        video.thumbnail(thumb, images[0] if images else "", script["hook"], game["name"])
+        set_thumbnail(vid, thumb)
     git_publish(f"published {kind}: {game['slug']}")
     notify(f"Published {kind}: {script['title']}\nhttps://youtu.be/{vid}\n{url}")
 
