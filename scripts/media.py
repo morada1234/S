@@ -11,20 +11,30 @@ def seconds(path):
 
 def download(url, out):
     # -an: trailer music is never reused (it is the usual cause of copyright claims)
-    ff("-i", url, "-an", "-t", "150", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", out)
+    hls = ["-allowed_extensions", "ALL"] if ".m3u8" in url else []
+    ff(*hls, "-user_agent", "Mozilla/5.0", "-i", url, "-an", "-t", "150", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", out)
 
 def montage(movies, tmp, seed, parts=10, length=3.0):
     """Cuts short shots from a game's trailers. Returns a clip path, or None."""
     rng = random.Random(seed)
-    urls = [m["hls_h264"] for m in movies if str(m.get("hls_h264", "")).startswith("https://")]
+    urls = [[m[k] for k in ("hls_h264", "dash_h264") if str(m.get(k, "")).startswith("https://")] for m in movies]
+    urls = [u for u in urls if u]
     if not urls:
-        return None
+        raise RuntimeError(f"Steam returned {len(movies)} trailers but no stream link")
     start = seed % len(urls)
-    shots = []
-    for n, url in enumerate((urls[start:] + urls[:start])[:2]):
+    shots, used, error = [], 0, "trailers are too short"
+    for n, formats in enumerate((urls[start:] + urls[:start])[:5]):
         src = tmp/f"trailer{n}.mp4"
-        download(url, src)
-        total = seconds(src)
+        for url in formats:  # HLS first, then DASH
+            try:
+                download(url, src)
+                total = seconds(src)
+                break
+            except Exception as e:
+                error = str(e)[-200:]
+        else:
+            continue
+        used += 1
         first, last = min(6, total * .15), total - 9  # skip rating screens and closing logos
         count = min(parts - len(shots), int((last - first) // length))
         if count < 1:
@@ -37,10 +47,10 @@ def montage(movies, tmp, seed, parts=10, length=3.0):
                "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,setsar=1",
                "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", shot)
             shots.append(shot)
-        if len(shots) >= parts:
+        if len(shots) >= parts or used >= 2:
             break
     if not shots:
-        return None
+        raise RuntimeError(f"could not cut any shot: {error}")
     rng.shuffle(shots)
     listing = tmp/"shots.txt"
     listing.write_text("".join(f"file '{s}'\n" for s in shots))

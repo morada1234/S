@@ -212,6 +212,17 @@ def speak(text, path):
     path.write_bytes(audio)
 
 # ---------- YouTube ----------
+def join_voice(narration, cta, out, gap=0.5):
+    """narration + short pause + spoken call-to-action. Returns the narration length in seconds."""
+    with wave.open(str(narration)) as a, wave.open(str(cta)) as b:
+        rate, width, ch = a.getframerate(), a.getsampwidth(), a.getnchannels()
+        assert (rate, width, ch) == (b.getframerate(), b.getsampwidth(), b.getnchannels()), "voice formats differ"
+        first, second, length = a.readframes(a.getnframes()), b.readframes(b.getnframes()), a.getnframes() / rate
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(ch); w.setsampwidth(width); w.setframerate(rate)
+        w.writeframes(first + b"\0" * (int(gap * rate) * width * ch) + second)
+    return length
+
 def upload(path, title, description, tags):
     token = access_token()
     clean = lambda s: s.replace("<", "").replace(">", "")
@@ -234,12 +245,16 @@ def upload(path, title, description, tags):
 def trailer_clip(slug, tmp, seed):
     appid = load(CLIPS_F, {}).get(slug)
     if not appid:
+        print(f"no trailer source for {slug} (not in data/clips.json): using images")
         return None
     try:
         r = http(f"https://store.steampowered.com/api/appdetails?appids={int(appid)}&l=english", tries=2)
-        return media.montage(r[str(appid)]["data"].get("movies", []), tmp, seed)
+        clip = media.montage(r[str(appid)]["data"].get("movies", []), tmp, seed)
+        print(f"using Steam trailer footage for {slug}")
+        return clip
     except Exception as e:
         print("steam trailer:", e)
+        notify(f"No video clips for {slug}, images used instead. Reason: {str(e)[:300]}")
         return None
 
 def access_token():
@@ -334,7 +349,10 @@ def run(kind):
     script = write_script(game, kind, ANGLES[count % len(ANGLES)])
     short = kind == "short"
     tmp = pathlib.Path(tempfile.mkdtemp())
-    speak(" ".join(script["captions"]), tmp/"voice.wav")
+    speak(" ".join(script["captions"]), tmp/"narration.wav")
+    cta = "Download link in bio" if short else "Download link in the description"
+    speak(cta + "!", tmp/"cta.wav")
+    narration = join_voice(tmp/"narration.wav", tmp/"cta.wav", tmp/"voice.wav")
     clips = footage_for(game["slug"])
     out = ROOT/"out"
     out.mkdir(exist_ok=True)
@@ -344,9 +362,9 @@ def run(kind):
     images = fetch_images((game.get("screenshots") or []) or ([game["image"]] if game.get("image") else []), tmp)
     seconds = video.render(mp4, tmp/"voice.wav", {
         "name": game["name"], "hook": script["hook"], "captions": script["captions"], "domain": DOMAIN,
-        "cta": "Link in bio" if short else "Link in description",
+        "cta": cta,
         "images": images,
-    }, vertical=short, footage=footage)
+    }, vertical=short, footage=footage, narration=narration)
     if short and seconds > 59:
         raise RuntimeError(f"short is too long ({seconds:.0f}s)")
 

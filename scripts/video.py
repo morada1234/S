@@ -31,10 +31,11 @@ def thumbnail(out, image, title, name):
         page.screenshot(path=str(out), type="jpeg", quality=88)
         browser.close()
 
-def render(out, voice, scene, vertical=True, footage=None):
+def render(out, voice, scene, vertical=True, footage=None, narration=None):
     w, h = (1080, 1920) if vertical else (1920, 1080)
-    duration = audio_seconds(voice) + 0.4
-    total = duration + END_SECONDS
+    # the end card starts when the narration ends; the spoken call-to-action plays over it
+    duration = (narration or audio_seconds(voice)) + 0.4
+    total = max(duration + END_SECONDS, audio_seconds(voice) + 1.5)
     scene = dict(scene, duration=duration, footage=bool(footage))
     bed = pathlib.Path(voice).with_name("music.wav")
     media.music(bed, total, len(scene["name"]) + int(duration * 10), duration)
