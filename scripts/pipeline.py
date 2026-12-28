@@ -21,6 +21,9 @@ DRY = (ENV("DRY_RUN") or "").lower() == "true"
 TEXT_MODEL = ENV("GEMINI_MODEL") or "gemini-3.8-flash"
 TTS_MODEL = ENV("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
 FTG = "https://www.freetogame.com/api"
+# used in order when a model is overloaded or unavailable
+TEXT_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"]
+TTS_FALLBACKS = ["gemini-3.8-flash-lite-tts"]
 ANGLES = ["three beginner mistakes to avoid", "who will enjoy this game and who will not",
           "two tips for your first match", "what makes it different from others in its genre",
           "a quick first-hour plan for a new player"]
@@ -142,8 +145,21 @@ def enrich(games, items):
 
 # ---------- Gemini ----------
 def gemini(model, body):
-    return http(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                body, {"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+    backups = TTS_FALLBACKS if "tts" in model else TEXT_FALLBACKS
+    models = list(dict.fromkeys([model, *backups]))
+    for round_ in range(2):
+        for name in models:
+            try:
+                return http(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent",
+                            body, {"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, tries=2)
+            except RuntimeError as e:
+                error = e
+                if not re.search(r"HTTP (404|429|500|502|503|504)|no answer|network error", str(e)):
+                    raise
+                print(f"{name} unavailable, trying the next model")
+        if not round_:
+            time.sleep(120)
+    raise RuntimeError(f"Gemini is unavailable right now: {str(error)[:200]}")
 
 def gemini_json(prompt, check):
     error = ""
@@ -212,7 +228,10 @@ def speak(text, path):
         with wave.open(buf, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(audio)
         audio = buf.getvalue()
-    path.write_bytes(audio)
+    raw = path.with_name("raw-" + path.name)
+    raw.write_bytes(audio)
+    # same format from every model, so the two voice parts can be joined
+    media.ff("-i", raw, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", path)
 
 # ---------- YouTube ----------
 def join_voice(narration, cta, out, gap=0.5):
@@ -379,22 +398,4 @@ def run(kind):
     if DRY:
         print("DRY RUN, video at", mp4)
         return
-    vid = upload(mp4, script["title"], description, script["tags"])
-    state["published"].append({"slug": game["slug"], "kind": kind, "video_id": vid,
-                               "date": datetime.date.today().isoformat()})
-    save(STATE_F, state)
-    if not short:
-        thumb = tmp/"thumb.jpg"
-        video.thumbnail(thumb, images[0] if images else "", script["hook"], game["name"])
-        set_thumbnail(vid, thumb)
-    git_publish(f"published {kind}: {game['slug']}")
-    notify(f"Published {kind}: {script['title']}\nhttps://youtu.be/{vid}\n{url}")
-
-if __name__ == "__main__":
-    kind = sys.argv[1] if len(sys.argv) > 1 else "short"
-    assert kind in ("short", "long")
-    try:
-        run(kind)
-    except Exception as e:
-        notify(f"PlayVane {kind} failed: {str(e)[:500]}")
-        raise
+    vid = upload(mp4, script["title"], description, script["tags"]
