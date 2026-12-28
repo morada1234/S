@@ -398,4 +398,22 @@ def run(kind):
     if DRY:
         print("DRY RUN, video at", mp4)
         return
-    vid = upload(mp4, script["title"], description, script["tags"]
+    vid = upload(mp4, script["title"], description, script["tags"])
+    state["published"].append({"slug": game["slug"], "kind": kind, "video_id": vid,
+                               "date": datetime.date.today().isoformat()})
+    save(STATE_F, state)
+    if not short:
+        thumb = tmp/"thumb.jpg"
+        video.thumbnail(thumb, images[0] if images else "", script["hook"], game["name"])
+        set_thumbnail(vid, thumb)
+    git_publish(f"published {kind}: {game['slug']}")
+    notify(f"Published {kind}: {script['title']}\nhttps://youtu.be/{vid}\n{url}")
+
+if __name__ == "__main__":
+    kind = sys.argv[1] if len(sys.argv) > 1 else "short"
+    assert kind in ("short", "long")
+    try:
+        run(kind)
+    except Exception as e:
+        notify(f"PlayVane {kind} failed: {str(e)[:500]}")
+        raise
